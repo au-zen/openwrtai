@@ -1,0 +1,349 @@
+@echo off
+chcp 65001 > nul
+setlocal EnableDelayedExpansion
+
+:: OpenWrt全面配置和日志检查工具
+:: 使用方法: openwrt_check.bat [IP地址] [端口] [用户名]
+
+echo ================================================
+echo             OpenWrt全面检查工具
+echo ================================================
+echo.
+
+:: 参数设置
+set ROUTER_IP=%1
+set SSH_PORT=%2
+set USERNAME=%3
+
+:: 默认参数
+if "%ROUTER_IP%"=="" set ROUTER_IP=192.168.11.199
+if "%SSH_PORT%"=="" set SSH_PORT=212
+if "%USERNAME%"=="" set USERNAME=root
+
+:: 创建输出目录
+set OUTPUT_DIR=openwrt_check_%date:~0,4%%date:~5,2%%date:~8,2%_%time:~0,2%%time:~3,2%%time:~6,2%
+set OUTPUT_DIR=%OUTPUT_DIR: =0%
+mkdir "%OUTPUT_DIR%" 2>nul
+
+:: SSH基础命令
+set SSH_CMD=ssh %USERNAME%@%ROUTER_IP% -p %SSH_PORT%
+
+echo 目标设备: %USERNAME%@%ROUTER_IP%:%SSH_PORT%
+echo 输出目录: %OUTPUT_DIR%
+echo.
+
+:: 测试SSH连接
+echo [1/15] 测试SSH连接...
+%SSH_CMD% "echo 'SSH连接成功'" > "%OUTPUT_DIR%\01_connection_test.txt" 2>&1
+if %errorlevel% neq 0 (
+    echo 错误: SSH连接失败，请检查网络和凭据
+    pause
+    exit /b 1
+)
+echo 连接成功!
+
+:: 系统基本信息
+echo [2/15] 收集系统基本信息...
+(
+echo === OpenWrt版本信息 ===
+%SSH_CMD% "cat /etc/openwrt_release"
+echo.
+echo === 系统启动时间 ===
+%SSH_CMD% "uptime"
+echo.
+echo === 内核版本 ===
+%SSH_CMD% "uname -a"
+echo.
+echo === CPU信息 ===
+%SSH_CMD% "cat /proc/cpuinfo"
+echo.
+echo === 内存信息 ===
+%SSH_CMD% "cat /proc/meminfo"
+echo.
+echo === 存储空间 ===
+%SSH_CMD% "df -h"
+echo.
+echo === 挂载点 ===
+%SSH_CMD% "mount"
+) > "%OUTPUT_DIR%\02_system_info.txt" 2>&1
+
+:: 网络配置
+echo [3/15] 收集网络配置...
+(
+echo === network配置文件 ===
+%SSH_CMD% "cat /etc/config/network"
+echo.
+echo === wireless配置文件 ===
+%SSH_CMD% "cat /etc/config/wireless"
+echo.
+echo === dhcp配置文件 ===
+%SSH_CMD% "cat /etc/config/dhcp"
+echo.
+echo === 网络接口状态 ===
+%SSH_CMD% "ip addr show"
+echo.
+echo === 路由表 ===
+%SSH_CMD% "ip route show"
+echo.
+echo === ARP表 ===
+%SSH_CMD% "arp -a"
+) > "%OUTPUT_DIR%\03_network_config.txt" 2>&1
+
+:: 无线网络信息
+echo [4/15] 收集无线网络信息...
+(
+echo === 无线接口信息 ===
+%SSH_CMD% "iwinfo"
+echo.
+echo === 无线扫描结果 ===
+%SSH_CMD% "iwlist scan 2>/dev/null || echo '无线扫描不可用'"
+echo.
+echo === 无线统计信息 ===
+%SSH_CMD% "iw dev"
+) > "%OUTPUT_DIR%\04_wireless_info.txt" 2>&1
+
+:: 防火墙配置
+echo [5/15] 收集防火墙配置...
+(
+echo === firewall配置文件 ===
+%SSH_CMD% "cat /etc/config/firewall"
+echo.
+echo === iptables规则 ===
+%SSH_CMD% "iptables -L -n -v"
+echo.
+echo === iptables NAT规则 ===
+%SSH_CMD% "iptables -t nat -L -n -v"
+echo.
+echo === iptables mangle规则 ===
+%SSH_CMD% "iptables -t mangle -L -n -v"
+) > "%OUTPUT_DIR%\05_firewall_config.txt" 2>&1
+
+:: 服务和进程
+echo [6/15] 收集服务和进程信息...
+(
+echo === 运行中的进程 ===
+%SSH_CMD% "ps aux"
+echo.
+echo === 系统服务状态 ===
+%SSH_CMD% "/etc/init.d/* enabled 2>/dev/null || echo '服务状态检查不可用'"
+echo.
+echo === 网络连接状态 ===
+%SSH_CMD% "netstat -tuln"
+echo.
+echo === 活动网络连接 ===
+%SSH_CMD% "netstat -tun"
+) > "%OUTPUT_DIR%\06_services_processes.txt" 2>&1
+
+:: 系统日志
+echo [7/15] 收集系统日志...
+(
+echo === 系统消息日志 ===
+%SSH_CMD% "logread"
+echo.
+echo === 内核日志 ===
+%SSH_CMD% "dmesg"
+) > "%OUTPUT_DIR%\07_system_logs.txt" 2>&1
+
+:: 网络统计和流量
+echo [8/15] 收集网络统计信息...
+(
+echo === 网络接口统计 ===
+%SSH_CMD% "cat /proc/net/dev"
+echo.
+echo === 连接跟踪信息 ===
+%SSH_CMD% "cat /proc/net/nf_conntrack 2>/dev/null || echo '连接跟踪信息不可用'"
+echo.
+echo === 网络统计 ===
+%SSH_CMD% "cat /proc/net/netstat"
+) > "%OUTPUT_DIR%\08_network_stats.txt" 2>&1
+
+:: UCI配置导出
+echo [9/15] 导出UCI配置...
+(
+echo === 完整UCI配置 ===
+%SSH_CMD% "uci export"
+echo.
+echo === UCI更改列表 ===
+%SSH_CMD% "uci changes"
+) > "%OUTPUT_DIR%\09_uci_config.txt" 2>&1
+
+:: 软件包信息
+echo [10/15] 收集软件包信息...
+(
+echo === 已安装软件包 ===
+%SSH_CMD% "opkg list-installed"
+echo.
+echo === 可升级软件包 ===
+%SSH_CMD% "opkg list-upgradable 2>/dev/null || echo '软件包升级检查不可用'"
+) > "%OUTPUT_DIR%\10_packages.txt" 2>&1
+
+:: 存储和文件系统
+echo [11/15] 收集存储信息...
+(
+echo === 磁盘使用情况 ===
+%SSH_CMD% "du -sh /* 2>/dev/null"
+echo.
+echo === inodes使用情况 ===
+%SSH_CMD% "df -i"
+echo.
+echo === 文件系统信息 ===
+%SSH_CMD% "cat /proc/filesystems"
+) > "%OUTPUT_DIR%\11_storage_info.txt" 2>&1
+
+:: 安全相关
+echo [12/15] 收集安全信息...
+(
+echo === SSH配置 ===
+%SSH_CMD% "cat /etc/config/dropbear"
+echo.
+echo === 用户账户 ===
+%SSH_CMD% "cat /etc/passwd"
+echo.
+echo === 组信息 ===
+%SSH_CMD% "cat /etc/group"
+echo.
+echo === 定时任务 ===
+%SSH_CMD% "crontab -l 2>/dev/null || echo '无定时任务'"
+) > "%OUTPUT_DIR%\12_security_info.txt" 2>&1
+
+:: 硬件信息
+echo [13/15] 收集硬件信息...
+(
+echo === 设备信息 ===
+%SSH_CMD% "cat /proc/device-tree/model 2>/dev/null || echo '设备型号信息不可用'"
+echo.
+echo === 温度信息 ===
+%SSH_CMD% "cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null || echo '温度信息不可用'"
+echo.
+echo === LED状态 ===
+%SSH_CMD% "ls /sys/class/leds/ 2>/dev/null || echo 'LED信息不可用'"
+) > "%OUTPUT_DIR%\13_hardware_info.txt" 2>&1
+
+:: 性能和负载
+echo [14/15] 收集性能信息...
+(
+echo === 系统负载 ===
+%SSH_CMD% "cat /proc/loadavg"
+echo.
+echo === CPU使用率 ===
+%SSH_CMD% "top -bn1 | head -20"
+echo.
+echo === 内存使用详情 ===
+%SSH_CMD% "free -m"
+echo.
+echo === 中断统计 ===
+%SSH_CMD% "cat /proc/interrupts"
+) > "%OUTPUT_DIR%\14_performance_info.txt" 2>&1
+
+:: 生成AI分析提示
+echo [15/15] 生成AI分析提示...
+(
+echo OpenWrt配置检查完成时间: %date% %time%
+echo 设备地址: %USERNAME%@%ROUTER_IP%:%SSH_PORT%
+echo.
+echo === AI分析建议 ===
+echo 您可以使用以下提示词让AI助手分析这些配置文件：
+echo.
+echo "请分析这个OpenWrt路由器的配置，重点检查以下方面："
+echo "1. 网络配置是否合理和安全"
+echo "2. 防火墙规则是否有安全隐患"
+echo "3. 系统性能是否正常"
+echo "4. 是否存在配置错误或冲突"
+echo "5. 有什么优化建议"
+echo.
+echo "然后将各个txt文件的内容逐一提供给AI进行分析。"
+) > "%OUTPUT_DIR%\15_ai_analysis_guide.txt" 2>&1
+
+:: 创建批量AI分析脚本
+echo [额外] 创建AI分析脚本...
+(
+echo @echo off
+echo chcp 65001 ^> nul
+echo echo 正在使用aichat分析OpenWrt配置...
+echo echo.
+echo.
+echo set AI_PROMPT=请作为OpenWrt专家分析以下配置信息，识别问题并提供优化建议：
+echo.
+echo for %%%%f in ^(*.txt^) do ^(
+echo     echo 正在分析: %%%%f
+echo     echo =========================================
+echo     aichat "%%AI_PROMPT%%" ^< "%%%%f"
+echo     echo.
+echo     echo =========================================
+echo     echo.
+echo ^)
+echo.
+echo echo 分析完成！
+echo pause
+) > "%OUTPUT_DIR%\analyze_with_ai.bat"
+
+:: 创建配置对比脚本
+echo [额外] 创建配置备份对比脚本...
+(
+echo @echo off
+echo chcp 65001 ^> nul
+echo :: 用于对比不同时间的配置变化
+echo :: 使用方法: compare_config.bat [旧配置目录]
+echo.
+echo set OLD_DIR=%%1
+echo set NEW_DIR=%OUTPUT_DIR%
+echo.
+echo if "%%OLD_DIR%%"=="" ^(
+echo     echo 使用方法: compare_config.bat [旧配置目录]
+echo     pause
+echo     exit /b 1
+echo ^)
+echo.
+echo echo 对比配置变化...
+echo fc "%%OLD_DIR%%\03_network_config.txt" "%%NEW_DIR%%\03_network_config.txt"
+echo fc "%%OLD_DIR%%\05_firewall_config.txt" "%%NEW_DIR%%\05_firewall_config.txt"
+echo fc "%%OLD_DIR%%\09_uci_config.txt" "%%NEW_DIR%%\09_uci_config.txt"
+echo.
+echo pause
+) > "%OUTPUT_DIR%\compare_config.bat"
+
+:: 生成检查报告摘要
+echo.
+echo ================================================
+echo               检查完成报告
+echo ================================================
+echo 开始时间: %date% %time%
+echo 输出目录: %OUTPUT_DIR%
+echo 生成文件:
+echo   01_connection_test.txt    - SSH连接测试结果
+echo   02_system_info.txt        - 系统基本信息
+echo   03_network_config.txt     - 网络配置
+echo   04_wireless_info.txt      - 无线网络信息
+echo   05_firewall_config.txt    - 防火墙配置
+echo   06_services_processes.txt - 服务和进程
+echo   07_system_logs.txt        - 系统日志
+echo   08_network_stats.txt      - 网络统计
+echo   09_uci_config.txt         - UCI配置
+echo   10_packages.txt           - 软件包信息
+echo   11_storage_info.txt       - 存储信息
+echo   12_security_info.txt      - 安全相关信息
+echo   13_hardware_info.txt      - 硬件信息
+echo   14_performance_info.txt   - 性能信息
+echo   15_ai_analysis_guide.txt  - AI分析指南
+echo   analyze_with_ai.bat       - AI批量分析脚本
+echo   compare_config.bat        - 配置对比脚本
+echo.
+echo 建议后续操作:
+echo 1. 查看各个txt文件了解系统状态
+echo 2. 运行 analyze_with_ai.bat 进行AI分析
+echo 3. 保存此次检查结果用于后续对比
+echo 4. 根据分析结果进行必要的配置调整
+echo.
+echo ================================================
+echo                检查完成!
+echo ================================================
+
+:: 询问是否立即进行AI分析
+echo.
+set /p AI_ANALYZE=是否立即使用aichat进行配置分析? (Y/N): 
+if /i "%AI_ANALYZE%"=="Y" (
+    cd "%OUTPUT_DIR%"
+    call analyze_with_ai.bat
+)
+
+pause

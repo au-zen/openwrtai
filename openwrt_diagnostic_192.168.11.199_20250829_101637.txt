@@ -1,0 +1,228 @@
+============================================================
+OpenWrt 系统诊断报告
+============================================================
+生成时间: 2025-08-29 10:16:33
+目标设备: 192.168.11.199
+
+📊 系统信息摘要
+------------------------------
+主机名: Kwrt
+内核版本: 6.6.93
+运行时间: 10:16:30 up 18:44,  load average: 0.03, 0.01, 0.00
+
+⚠️  发现的问题
+------------------------------
+1. 磁盘空间不足: /rom 使用率 100%
+
+💡 改进建议
+------------------------------
+1. 清理 /rom 分区的不必要文件
+
+📋 详细检查结果
+------------------------------
+
+系统信息:
+  hostname:
+    Kwrt
+
+  kernel:
+    6.6.93
+
+  uptime:
+    10:16:30 up 18:44,  load average: 0.03, 0.01, 0.00
+
+  version:
+    DISTRIB_ID='Kwrt'
+    DISTRIB_RELEASE='24.10.2'
+    DISTRIB_REVISION='06.26.2025'
+    DISTRIB_TARGET='x86/64'
+    DISTRIB_ARCH='x86_64'
+    DISTRIB_DESCRIPTION='Kwrt 24.10.2 06.26.2025'
+    DISTRIB_TAINTS='busybox'
+
+  memory:
+    total        used        free      shared  buff/cache   available
+    Mem:         993932      114604      703684        5752      175644      820096
+    Swap:        330748           0      330748
+
+  disk:
+    Filesystem                Size      Used Available Use% Mounted on
+    /dev/root                87.8M     87.8M         0 100% /rom
+    tmpfs                   485.3M      5.6M    479.8M   1% /tmp
+    /dev/loop0              914.3M    127.1M    787.2M  14% /overlay
+    overlayfs:/overlay      914.3M    127.1M    787.2M  14% /
+    /dev/vda1                16.0M      8.4M      7.5M  53% /boot
+    /dev/vda1                16.0M      8.4M      7.5M  53% /boot
+    tmpfs                   512.0K         0    512.0K   0% /dev
+    tmpfs                   485.3M      5.6M    479.8M   1% /tmp/run/netns
+
+  cpu:
+    model name	: Intel(R) Celeron(R) N5105 @ 2.00GHz
+
+  load:
+    0.04 0.01 0.00 2/139 13617
+
+
+网络配置:
+  interfaces:
+    config interface 'loopback'
+    	option device 'lo'
+    	option proto 'static'
+    	option ipaddr '127.0.0.1'
+    	option netmask '255.0.0.0'
+    
+    config globals 'globals'
+    	option ula_prefix 'fd2f:ea3c:5ff0::/48'
+    	option packet_steering '0'
+    
+    ...
+
+  ip_addresses:
+    1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+        link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+        inet 127.0.0.1/8 scope host lo
+           valid_lft forever preferred_lft forever
+        inet6 ::1/128 scope host proto kernel_lo 
+           valid_lft forever preferred_lft forever
+    2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel master br-lan state UP group default qlen 1000
+        link/ether 52:54:00:26:b4:69 brd ff:ff:ff:ff:ff:ff
+    3: ip6tnl0@NONE: <NOARP> mtu 1452 qdisc noop state DOWN group default qlen 1000
+        link/tunnel6 :: brd :: permaddr fa9f:ca4d:82f6::
+    ...
+
+  routes:
+    default via 192.168.11.1 dev br-lan proto static 
+    192.168.11.0/24 dev br-lan proto static scope link 
+    192.168.110.0/24 via 192.168.22.198 dev ztc6fivrly proto static metric 5000
+
+  dns:
+    search lan
+    nameserver 127.0.0.1
+    nameserver ::1
+
+  dhcp:
+    config dnsmasq
+    	option domainneeded '1'
+    	option boguspriv '1'
+    	option filterwin2k '0'
+    	option localise_queries '1'
+    	option rebind_protection '0'
+    	option rebind_localhost '1'
+    	option local '/lan/'
+    	option domain 'lan'
+    	option expandhosts '1'
+    ...
+
+  network_status:
+    running
+
+
+防火墙配置:
+  firewall_config:
+    config defaults
+    	option input 'REJECT'
+    	option output 'ACCEPT'
+    	option forward 'REJECT'
+    	option flow_offloading '1'
+    	option flow_offloading_hw '1'
+    	option synflood_protect '1'
+    
+    config zone
+    	option name 'lanzerotier'
+    ...
+
+  iptables_rules:
+    Chain INPUT (policy ACCEPT 0 packets, 0 bytes)
+     pkts bytes target     prot opt in     out     source               destination         
+    
+    Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+     pkts bytes target     prot opt in     out     source               destination         
+    
+    Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+     pkts bytes target     prot opt in     out     source               destination
+
+  firewall_status:
+    active with no instances
+
+  nat_rules:
+    Chain PREROUTING (policy ACCEPT 0 packets, 0 bytes)
+     pkts bytes target     prot opt in     out     source               destination         
+    
+    Chain INPUT (policy ACCEPT 0 packets, 0 bytes)
+     pkts bytes target     prot opt in     out     source               destination         
+    
+    Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+     pkts bytes target     prot opt in     out     source               destination         
+    
+    Chain POSTROUTING (policy ACCEPT 0 packets, 0 bytes)
+    ...
+
+
+无线配置:
+
+系统日志:
+  kernel_log:
+    [    8.711254] urngd: v1.0.2 started.
+    [    8.867833] NET: Registered PF_ALG protocol family
+    [    8.879733] MACsec IEEE 802.1AE
+    [    8.885798] zram: Added device: zram0
+    [    8.900577] tun: Universal TUN/TAP device driver, 1.6
+    [    8.922852] e1000: Intel(R) PRO/1000 Network Driver
+    [    8.923435] e1000: Copyright (c) 1999-2006 Intel Corporation.
+    [    8.927811] igbvf: Intel(R) Gigabit Virtual Function Network Driver
+    [    8.928618] igbvf: Copyright (c) 2009 - 2012 Intel Corporation.
+    [    8.936254] ixgbe: Intel(R) 10 Gigabit PCI Express Network Driver
+    ...
+
+  system_log:
+    Fri Aug 29 09:39:19 2025 daemon.notice miniupnpd[3528]: private/reserved address 192.168.11.199 is not suitable for external IP
+    Fri Aug 29 09:39:19 2025 daemon.notice miniupnpd[3528]: private/reserved address 192.168.11.199 is not suitable for external IP
+    Fri Aug 29 09:39:19 2025 daemon.notice miniupnpd[3528]: private/reserved address 192.168.11.199 is not suitable for external IP
+    Fri Aug 29 09:39:19 2025 daemon.notice miniupnpd[3528]: private/reserved address 192.168.11.199 is not suitable for external IP
+    Fri Aug 29 09:39:19 2025 daemon.notice miniupnpd[3528]: private/reserved address 192.168.11.199 is not suitable for external IP
+    Fri Aug 29 09:39:19 2025 daemon.notice miniupnpd[3528]: private/reserved address 192.168.11.199 is not suitable for external IP
+    Fri Aug 29 09:39:19 2025 daemon.notice miniupnpd[3528]: private/reserved address 192.168.11.199 is not suitable for external IP
+    Fri Aug 29 09:44:29 2025 daemon.notice miniupnpd[3528]: private/reserved address 192.168.11.199 is not suitable for external IP
+    Fri Aug 29 09:44:29 2025 daemon.notice miniupnpd[3528]: private/reserved address 192.168.11.199 is not suitable for external IP
+    Fri Aug 29 09:44:29 2025 daemon.notice miniupnpd[3528]: private/reserved address 192.168.11.199 is not suitable for external IP
+    ...
+
+
+性能统计:
+  memory_usage:
+    MemTotal:         993932 kB
+    MemFree:          703684 kB
+    MemAvailable:     820168 kB
+    Buffers:           15016 kB
+    Cached:           151684 kB
+    SwapCached:            0 kB
+    Active:           104484 kB
+    Inactive:          91916 kB
+    Active(anon):      35452 kB
+    Inactive(anon):        0 kB
+    ...
+
+  network_stats:
+    Inter-|   Receive                                                |  Transmit
+     face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+        lo: 21198212   88760    0    0    0     0          0         0 21198212   88760    0    0    0     0       0          0
+      eth0: 160769460  668359    0    1    0     0          0         0 150517566  554956    0    0    0     0       0          0
+    ip6tnl0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+    br-lan: 78984293  480141    0 13388    0     0          0     57638 139891572  412056    0    0    0     0       0          0
+    ztc6fivrly: 14274893  175749    0    0    0     0          0         0 95110924  167880    0    0    0     0       0          0
+
+  temperature:
+    Temperature not available
+
+  interrupts:
+    CPU0       
+      1:          9   IO-APIC   1-edge      i8042
+      4:         18   IO-APIC   4-edge      ttyS0
+      8:          0   IO-APIC   8-edge      rtc0
+      9:          0   IO-APIC   9-fasteoi   acpi
+     12:          5   IO-APIC  12-edge      i8042
+     20:          0   IO-APIC  20-fasteoi   uhci_hcd:usb2
+     21:          0   IO-APIC  21-fasteoi   uhci_hcd:usb3
+     22:         26   IO-APIC  22-fasteoi   virtio3, ehci_hcd:usb4
+     23:          0   IO-APIC  23-fasteoi   uhci_hcd:usb1
+    ...
